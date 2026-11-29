@@ -9,6 +9,14 @@ export interface MessageProps {
   agentLabel?: (agentId: string) => string;
 }
 
+const STOPPED = {
+  cancelled: 'Stopped',
+  refusal: 'The agent stopped without finishing',
+  max_tokens: 'Stopped: reply too long',
+  max_turn_requests: 'Stopped: too many steps',
+  end_turn: '',
+};
+
 const STRATEGY = {
   replay: 'recent turns replayed',
   summary: 'summary passed on',
@@ -48,6 +56,12 @@ export const Message = memo(function Message({ item, agentLabel = (id) => id }: 
           ({STRATEGY[item.strategy]}). {agentLabel(item.to)} only knows the text passed to it, not{' '}
           {agentLabel(item.from)}’s internal state (files it read, commands it ran).
         </div>
+      );
+    case 'stopped':
+      return (
+        <p className={styles.stopped} role="note">
+          {STOPPED[item.reason]}
+        </p>
       );
     case 'error':
       return (

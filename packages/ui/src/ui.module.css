@@ -379,6 +379,13 @@
   text-align: center;
 }
 
+.stopped {
+  align-self: center;
+  margin: 0;
+  font-size: 0.8em;
+  color: var(--bj-muted);
+}
+
 .errorItem {
   color: var(--bj-danger);
   font-size: 0.9em;
