@@ -69,6 +69,7 @@ export class AcpAdapter implements AgentAdapter {
   private child: ChildProcess | null = null;
   private connection: acp.ClientConnection | null = null;
   private caps: AgentCapabilities | null = null;
+  private info: { name: string; version: string } | null = null;
   private state: AgentState = 'stopped';
   private stopping = false;
   private exited: Promise<void> = Promise.resolve();
@@ -84,6 +85,11 @@ export class AcpAdapter implements AgentAdapter {
   /** Capabilities from `initialize`, enriched with modes/models after the first session. */
   get capabilities(): AgentCapabilities | null {
     return this.caps;
+  }
+
+  /** `agentInfo` from `initialize` (adapter-specific, for diagnostics). */
+  get agentInfo(): { name: string; version: string } | null {
+    return this.info;
   }
 
   get status(): AgentState {
@@ -162,6 +168,8 @@ export class AcpAdapter implements AgentAdapter {
         'initialize_timeout',
       );
       this.caps = toCapabilities(init);
+      if (init.agentInfo)
+        this.info = { name: init.agentInfo.name, version: init.agentInfo.version };
       this.setState('ready');
       return this.caps;
     } catch (err) {
