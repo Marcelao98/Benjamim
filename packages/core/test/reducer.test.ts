@@ -109,7 +109,7 @@ describe('reduceChat', () => {
   });
 
   it('ignores updates for unknown tool calls', () => {
-    const before = createChatState('s', 'a');
+    const before = { ...createChatState('s', 'a'), busy: true };
     const after = reduceChat(
       before,
       ev({ type: 'tool_update', sessionId: 's', toolCallId: 'x', status: 'failed' }),
@@ -151,6 +151,23 @@ describe('reduceChat', () => {
     expect(state.plan).toEqual([{ text: 'step', status: 'pending' }]);
     expect(state.agentId).toBe('codex');
     expect(state.items.map((i) => i.type)).toEqual(['error', 'agent_switched']);
+  });
+
+  it('is busy during turns without a user message (agent switch context)', () => {
+    let state = reduceHistory('s', 'a', [
+      { kind: 'agent_switched', from: 'a', to: 'b', strategy: 'replay', at: 0 },
+    ]);
+    expect(state.busy).toBe(true);
+    state = reduceChat(state, ev({ type: 'turn_end', sessionId: 's', stopReason: 'end_turn' }));
+    state = reduceChat(
+      state,
+      ev({ type: 'message_delta', sessionId: 's', messageId: 'x', text: 'hi' }),
+    );
+    expect(state.busy).toBe(true);
+    state = reduceHistory('s', 'a', [
+      { kind: 'agent_switched', from: 'a', to: 'b', strategy: 'fresh', at: 0 },
+    ]);
+    expect(state.busy).toBe(false);
   });
 
   it('clears the plan on a new prompt', () => {

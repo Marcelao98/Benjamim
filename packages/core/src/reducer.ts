@@ -101,6 +101,8 @@ export function reduceChat(state: ChatState, item: HistoryItem): ChatState {
           strategy: item.strategy,
         }),
         agentId: item.to,
+        // replay/summary are followed by a context turn on the new agent.
+        busy: item.strategy === 'fresh' ? state.busy : true,
       };
     case 'permission_resolved':
       return {
@@ -112,6 +114,16 @@ export function reduceChat(state: ChatState, item: HistoryItem): ChatState {
   }
 
   const event = item.event;
+  // Any turn activity means a turn is running, even one without a user message (switch context).
+  const active = event.type !== 'turn_end' && event.type !== 'status' && event.type !== 'error';
+  const next = reduceEvent(active && !state.busy ? { ...state, busy: true } : state, event);
+  return next;
+}
+
+function reduceEvent(
+  state: ChatState,
+  event: Extract<HistoryItem, { kind: 'event' }>['event'],
+): ChatState {
   switch (event.type) {
     case 'message_delta':
       return appendText(state, 'assistant', event.messageId, event.text);
