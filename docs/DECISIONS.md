@@ -153,6 +153,44 @@ Short ADR log. One entry per non-obvious decision. Newest at the bottom.
   dependencies and every bare import in `src/` against spec §4. Cheaper than
   `dependency-cruiser` and enough for four packages. `server` may also use `zod` directly.
 
+## ADR-016 — Server shape
+
+- **Registry + supervisor in one class** (`AgentRegistry`): lazy start on first use, restart
+  with backoff `[500, 1000, 2000]` ms (max 3), crash counter resets after 30 s of uptime.
+  Agents run in their own **process group** (`detached`) and are killed by group, so `npx`
+  wrappers and their grandchildren never survive the gateway.
+- **History is the source of truth.** `HistoryStore` writes `<id>.jsonl` (buffered 50 ms) and
+  `<id>.meta.json` (atomic rename) under `~/.benjamim/sessions/` (dir `0700`, files `0600`).
+  Loaded sessions also keep their items in memory so `session.open` can snapshot and subscribe
+  in the same tick (no lost or duplicated events on reconnect).
+- A session loaded from disk that was mid-turn gets `error{interrupted}` + `turn_end`.
+- After an agent restart the session first tries `session/load`; if that fails it creates a new
+  agent session and records `error{context_reset}` so the UI can say so.
+- `prompt.cancel` cancels the running turn only; queued prompts still run.
+- **Permissions:** expire after `permissionTimeoutMs` (default 5 min) as `cancelled`; when no
+  authenticated client is connected for 15 s, all pending requests are cancelled (a page reload
+  is shorter than that, so reloading keeps the prompt). Options are validated against what the
+  agent offered.
+- **Transport:** token compared in constant time; 10 failed `hello` per minute lock `hello` out;
+  30 msg/s per connection (burst 60); 1 MB max payload; `hello` must arrive within 5 s.
+  `Host` must be a loopback name (DNS-rebinding guard); `Origin` checked against the allowlist,
+  and a missing `Origin` (non-browser clients) is accepted because the token is still required.
+- **Token delivery to the UI:** `benjamim dev --ui <dir>` prints `http://127.0.0.1:<port>/#token=…`.
+  The fragment is never sent over HTTP, so no endpoint ever serves the token.
+- `/healthz` is unauthenticated and returns only version and agent states.
+
+## Acceptance findings — Phase 4 (2026-11-29)
+
+- **Permissions depend on the agent's own policy.** By default OpenCode runs `bash` without
+  asking, and Claude Code inherits `defaultMode` from `~/.claude/settings.json`. Benjamim forwards
+  every request it receives, but cannot force an agent to ask. Ways to get prompts:
+  - OpenCode: `"env": { "OPENCODE_CONFIG": "/path/opencode.json" }` with
+    `{"permission": {"bash": "ask", "edit": "ask"}}`. A per-project `opencode.json` in the session
+    cwd is **not** picked up, because the process starts in the gateway's cwd.
+  - Claude Code: create the session with `mode: "default"`.
+- Option ids differ per agent (`once`/`always`/`reject` for OpenCode, `allow-once`/
+  `allow-with-updates`/`reject` for Claude); only `kind` is stable, which is what the UI uses.
+
 ---
 
 ## Open questions (awaiting owner approval)
