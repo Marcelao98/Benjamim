@@ -1,0 +1,19 @@
+{
+  "name": "benjamim-minimal-embed",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@benjamim/core": "file:../../.packs/benjamim-core-0.1.0.tgz",
+    "@benjamim/ui": "file:../../.packs/benjamim-ui-0.1.0.tgz",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.4.0"
+  }
+}
