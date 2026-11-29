@@ -81,6 +81,47 @@ Short ADR log. One entry per non-obvious decision. Newest at the bottom.
 - `session/cancel` during streaming resolves the prompt with `stopReason: cancelled` in ~60 ms.
 - Process exits cleanly on SIGTERM.
 
+## Spike findings — Codex via `@agentclientprotocol/codex-acp@2.12.1` (2026-11-29)
+
+- `npx -y` cold start: ~30 s until `initialize` answers (package download). Warm runs are fast.
+  The `initialize` timeout in the adapter must account for this.
+- Auth methods: `api-key` (OpenAI) and `chat-gpt`. The local `codex` login (ChatGPT) is reused;
+  no `authenticate` call was needed.
+- `session/new` returns both `modes` (`read-only`, `workspace-write`, `agent`,
+  `agent-full-access`) and `configOptions` (`model`, `reasoning_effort`, `mode`,
+  `collaboration_mode`).
+- **Owner's account hit the Codex usage limit** (resets 2026-12-08). The failure shape matters:
+  the agent first streams the limit text as an `agent_message_chunk`, then `session/prompt`
+  rejects with JSON-RPC `-32603` and `data.codexErrorInfo: "usageLimitExceeded"`.
+  → The adapter must turn a rejected prompt into an `error` event followed by a synthetic
+  `turn_end`, so the stream always terminates (see ADR-010).
+
+## Spike findings — Claude Code via `@agentclientprotocol/claude-agent-acp@0.113.0` (2026-11-29)
+
+- `npx -y` cold start ~33 s; `session/new` ~2.3 s (spawns the Claude Agent SDK).
+- `authMethods: []`: uses the existing local Claude Code login.
+- `modes`: `default`, `acceptEdits`, `plan`, `auto`, `bypassPermissions`. `configOptions`:
+  `model`, `effort`, `fast`, `mode`.
+- Streams text in small chunks; cancel resolves with `cancelled` in ~65 ms; exits with code 0.
+- Logs verbosely to stderr (`[session/create] ...`) — captured at debug level by the server.
+
+## ADR-010 — A turn always ends with `turn_end`
+
+- **Context:** agents can reject `session/prompt` (usage limit, crash) instead of returning a
+  `stopReason`. The `AgentAdapter.prompt` contract says the iterable ends in `turn_end`.
+- **Decision:** on rejection the adapter yields `error { code, message }` and then
+  `turn_end { stopReason: 'refusal' }` if the agent was not cancelled, or `'cancelled'` if it
+  was. The UI therefore never stays "busy" forever.
+
+## ADR-011 — Modes and models from `configOptions`
+
+- **Context:** ACP v1 exposes modes through `modes` (optional) and, more recently, through
+  `configOptions` with `category: 'mode' | 'model'`. OpenCode sends only `configOptions`.
+- **Decision:** the adapter builds `AgentCapabilities.modes/models` from `configOptions` first,
+  falling back to `modes`. `setMode`/`setModel` call `session/set_config_option` when the option
+  exists, else `session/set_mode` for modes. Because these lists only exist after
+  `session/new`, the adapter fills them in after the first session.
+
 ---
 
 ## Open questions (awaiting owner approval)
