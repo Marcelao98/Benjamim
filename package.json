@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "lint": "biome check .",
+    "lint": "biome check . && node scripts/check-deps.ts",
     "lint:fix": "biome check --write .",
     "typecheck": "tsc -p tsconfig.json && pnpm -r --parallel typecheck",
     "build": "pnpm -r build",
