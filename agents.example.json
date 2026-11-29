@@ -1,0 +1,26 @@
+{
+  "server": { "host": "127.0.0.1", "port": 7777, "allowedRoots": ["/home/me/projects"] },
+  "agents": [
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "kind": "acp",
+      "command": "opencode",
+      "args": ["acp"]
+    },
+    {
+      "id": "codex",
+      "label": "Codex",
+      "kind": "acp",
+      "command": "npx",
+      "args": ["-y", "@agentclientprotocol/codex-acp@2.12.1"]
+    },
+    {
+      "id": "claude",
+      "label": "Claude Code",
+      "kind": "acp",
+      "command": "npx",
+      "args": ["-y", "@agentclientprotocol/claude-agent-acp@0.113.0"]
+    }
+  ]
+}
