@@ -191,6 +191,33 @@ Short ADR log. One entry per non-obvious decision. Newest at the bottom.
 - Option ids differ per agent (`once`/`always`/`reject` for OpenCode, `allow-once`/
   `allow-with-updates`/`reject` for Claude); only `kind` is stable, which is what the UI uses.
 
+## ADR-017 — UI build and styling
+
+- **CSS modules via esbuild `local-css`.** tsup's own CSS plugin ignores per-extension loaders
+  except `loader['.css']`, so the `ui` package sets `.css → local-css` (all of its CSS is a
+  module). Classes ship scoped as `ui_*` in `@benjamim/ui/styles.css`; theming is only through
+  `--bj-*` variables, never through class names.
+- **No Markdown dependency.** `ui` may depend only on `core` and `react` (spec §4), so it has a
+  small Markdown-subset renderer that emits React elements. Raw HTML is never interpreted and
+  links are kept only for `http(s):`/`mailto:`.
+- **State:** a tiny external store + `useSyncExternalStore` instead of Zustand (no extra
+  dependency). Sessions are separate objects, and chat items keep their identity unless they
+  change, so a streaming delta re-renders one `<Message>` only.
+- `ChatPanel` remembers the open session (and the last cwd) in `localStorage`, keyed by server
+  URL, and reopens it after a reload.
+
+## ADR-018 — Tool metadata upserts and the permission diff
+
+- **Context (seen with OpenCode):** `tool_call` arrives with a generic title (`edit`) and empty
+  input; the real title, locations and input come later in `tool_call_update`. The diff of an
+  edit is in the permission request's `toolCall.content`, and the contract's `tool_update` only
+  has `status`/`content`.
+- **Decision (no contract change):** when an update changes title, kind, locations or input,
+  the adapter re-sends a `tool_call` for the same id; the reducer treats it as an upsert that
+  keeps the content already received. Before a `permission_request`, the adapter emits the
+  request's tool metadata and content, so **the user sees the diff before approving**.
+- Turns ending with something other than `end_turn` add a `stopped` chat item ("Stopped").
+
 ---
 
 ## Open questions (awaiting owner approval)
