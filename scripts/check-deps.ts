@@ -41,7 +41,8 @@ for (const [pkg, allowed] of Object.entries(rules)) {
     if (!allowed.includes(dep)) errors.push(`packages/${pkg}: dependency "${dep}" is not allowed`);
   }
   for (const file of sourceFiles(`packages/${pkg}/src`)) {
-    const source = readFileSync(file, 'utf8');
+    // Type-only imports vanish at runtime, so they cannot break the layering.
+    const source = readFileSync(file, 'utf8').replace(/^import type .*$/gm, '');
     for (const match of source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
       const specifier = match[1] ?? '';
       if (specifier.startsWith('.') || specifier.startsWith('node:')) {
