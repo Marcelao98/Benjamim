@@ -1,0 +1,69 @@
+# Decisions
+
+Short ADR log. One entry per non-obvious decision. Newest at the bottom.
+
+---
+
+## ADR-001 — TypeScript 6.0 instead of 7.0
+
+- **Date:** 2026-11-29
+- **Context:** `typescript@latest` is 7.0.2, the native (Go) compiler. Its package no longer
+  exposes the classic JavaScript compiler API (only `unstable/*` entry points). tsup generates
+  `.d.ts` files through that classic API.
+- **Decision:** pin `typescript@~6.0.3`, the last release with the classic API.
+- **Revisit when:** tsup (or a replacement) supports declaration emit with TypeScript 7.
+
+## ADR-002 — Biome does not format Markdown
+
+- **Date:** 2026-11-29
+- **Context:** Biome 2.6 formats Markdown and would rewrite the spec's tables and code blocks.
+- **Decision:** `biome.json` excludes `**/*.md`. Biome covers TS/JS/JSON/CSS only.
+
+## ADR-003 — `agents.json` is not committed
+
+- **Date:** 2026-11-29
+- **Context:** the real config holds machine-specific paths (`allowedRoots`) and may hold `env`
+  values.
+- **Decision:** `agents.json` is in `.gitignore`; `agents.example.json` is the tracked template.
+
+## ADR-004 — pnpm build-script allowlist
+
+- **Date:** 2026-11-29
+- **Context:** pnpm 10 blocks dependency install scripts by default.
+- **Decision:** only `esbuild` (needed by tsup/Vite) is allowed, via `onlyBuiltDependencies` in
+  `pnpm-workspace.yaml`. Any new entry must be justified here.
+
+## ADR-005 — `ui` uses bundler module resolution
+
+- **Date:** 2026-11-29
+- **Context:** `core`, `adapter-acp` and `server` run on Node and use `NodeNext`. `ui` is consumed
+  by bundlers (Vite) and needs DOM types and JSX.
+- **Decision:** `packages/ui/tsconfig.json` overrides `module: ESNext`, `moduleResolution:
+  Bundler`, `jsx: react-jsx` and adds the DOM libs.
+
+## ADR-006 — Vitest projects from the root
+
+- **Date:** 2026-11-29
+- **Decision:** a single root `vitest.config.ts` with `projects: ['packages/*']` and
+  `passWithNoTests`. Packages add their own `vitest.config.ts` only if they need a different
+  environment (e.g. `jsdom` for `ui`).
+
+---
+
+## Open questions (awaiting owner approval)
+
+### Q-001 — ACP adapter packages were renamed
+
+On 2026-11-29 `npm view` shows both packages listed in spec §3/§11 as **deprecated**:
+
+| Spec                               | Status                | Replacement                                 |
+| ---------------------------------- | --------------------- | ------------------------------------------- |
+| `@zed-industries/codex-acp`        | deprecated (0.16.0)   | `@agentclientprotocol/codex-acp` (2.12.1)   |
+| `@zed-industries/claude-agent-acp` | deprecated (0.23.1)   | `@agentclientprotocol/claude-agent-acp` (0.113.0) |
+
+Proposal: use the `@agentclientprotocol/*` packages (pinned versions) in `agents.example.json`.
+
+### Q-002 — OpenCode has no credentials
+
+`opencode auth list` reports 0 credentials. `opencode auth login` must be run by the owner before
+the Phase 1 spike (spec §16: login is not automated in v1).
