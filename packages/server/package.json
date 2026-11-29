@@ -1,8 +1,15 @@
 {
   "name": "@benjamim/server",
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Benjamim local gateway: runs coding agents and exposes them over WebSocket",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "benjamim": "./dist/cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -27,8 +34,5 @@
   "devDependencies": {
     "@types/ws": "^8.18.2",
     "ws": "^8.23.1"
-  },
-  "bin": {
-    "benjamim": "./dist/cli.js"
   }
 }

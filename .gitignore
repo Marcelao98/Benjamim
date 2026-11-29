@@ -8,3 +8,4 @@ coverage/
 agents.json
 *.log
 .DS_Store
+.packs/

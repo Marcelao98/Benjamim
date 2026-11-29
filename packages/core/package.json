@@ -1,8 +1,12 @@
 {
   "name": "@benjamim/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Benjamim contracts: types, zod schemas, WS protocol and chat reducer",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

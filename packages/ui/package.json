@@ -1,8 +1,12 @@
 {
   "name": "@benjamim/ui",
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Embeddable React chat for Benjamim (ChatPanel, hooks, client)",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -13,12 +17,19 @@
   "files": [
     "dist"
   ],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@benjamim/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
@@ -28,12 +39,5 @@
     "jsdom": "^31.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
-  },
-  "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
-  },
-  "sideEffects": [
-    "*.css"
-  ]
+  }
 }

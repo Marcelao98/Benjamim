@@ -1,8 +1,12 @@
 {
   "name": "@benjamim/adapter-acp",
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "Benjamim AgentAdapter over the Agent Client Protocol (ACP)",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
