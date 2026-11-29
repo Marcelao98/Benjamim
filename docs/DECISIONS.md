@@ -218,6 +218,18 @@ Short ADR log. One entry per non-obvious decision. Newest at the bottom.
   request's tool metadata and content, so **the user sees the diff before approving**.
 - Turns ending with something other than `end_turn` add a `stopped` chat item ("Stopped").
 
+## Acceptance findings — Phase 6 (2026-11-29)
+
+- Replay OpenCode → Claude Code: Claude answered with the secret word and project name given
+  only to OpenCode. Summary Claude Code → OpenCode: OpenCode answered correctly from the summary.
+- Codex replay could not be demonstrated: the owner's Codex account is over its usage limit until
+  2026-12-08. The switch itself works; the limit error is shown in the transcript and the turn
+  ends cleanly. **Re-run the Codex part after the limit resets.**
+- Two UI races found and fixed: a switch context turn has no user message, so "busy" now also
+  follows turn activity and `agent_switched` (replay/summary); and while the server is getting a
+  summary from the old agent (before the marker exists) the panel shows "Switching to X…" and
+  blocks input.
+
 ---
 
 ## Open questions (awaiting owner approval)
