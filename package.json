@@ -9,11 +9,15 @@
   "scripts": {
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "typecheck": "pnpm -r --parallel typecheck"
+    "typecheck": "pnpm -r --parallel typecheck",
+    "build": "pnpm -r build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@types/node": "^22.20.7",
-    "typescript": "~6.0.3"
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   }
 }
