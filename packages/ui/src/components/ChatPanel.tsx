@@ -77,6 +77,8 @@ export function ChatView({
   const [agentId, setAgentId] = useState<string | null>(defaultAgentId ?? null);
   const [cwd, setCwd] = useState(() => cwdProp ?? storage.get(`${storageKey}:cwd`) ?? '');
   const [pendingSwitch, setPendingSwitch] = useState<string | null>(null);
+  /** Target of a switch sent to the server and not yet confirmed by its marker. */
+  const [switchingTo, setSwitchingTo] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const composer = useRef<ComposerHandle>(null);
   const session = useSession(sessionId);
@@ -138,18 +140,29 @@ export function ChatView({
 
   const confirmSwitch = (strategy: SwitchStrategy) => {
     if (!sessionId || !pendingSwitch) return;
+    api.store.dispatch({ type: 'clearError' });
     api.switchAgent(sessionId, pendingSwitch, strategy);
+    setSwitchingTo(pendingSwitch);
     setPendingSwitch(null);
-    composer.current?.focus();
   };
 
-  const busy = session?.busy ?? false;
+  // The switch is done when the session reports the new agent; a request error ends it too.
+  useEffect(() => {
+    if (!switchingTo) return;
+    if (session?.agentId === switchingTo || lastError) {
+      setSwitchingTo(null);
+      composer.current?.focus();
+    }
+  }, [switchingTo, session?.agentId, lastError]);
+
+  const busy = (session?.busy ?? false) || switchingTo !== null;
   const permission = session?.permissions[0];
   const needsCwd = !sessionId && !cwdProp;
   const canSend =
     connection === 'open' &&
     !creating &&
     !pendingSwitch &&
+    !switchingTo &&
     (sessionId !== null || effectiveCwd !== '');
 
   return (
@@ -202,6 +215,12 @@ export function ChatView({
           >
             Dismiss
           </button>
+        </div>
+      )}
+
+      {switchingTo && (
+        <div className={styles.banner} role="status">
+          Switching to {label(switchingTo)}…
         </div>
       )}
 
