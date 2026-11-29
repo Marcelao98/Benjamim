@@ -1,0 +1,66 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #eef0f4;
+  color: #1d1f23;
+}
+
+@media (prefers-color-scheme: dark) {
+  html,
+  body,
+  #root {
+    background: #0e1014;
+    color: #e6e8ee;
+  }
+}
+
+.pg-main {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 12px;
+  box-sizing: border-box;
+  gap: 8px;
+}
+
+.pg-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pg-header button {
+  margin-left: auto;
+}
+
+.pg-muted {
+  opacity: 0.6;
+  font-size: 0.85em;
+}
+
+.pg-chat {
+  flex: 1;
+  min-height: 0;
+}
+
+.pg-login {
+  max-width: 420px;
+  margin: 15vh auto;
+  padding: 0 16px;
+}
+
+.pg-login form {
+  display: flex;
+  gap: 8px;
+}
+
+.pg-login input {
+  flex: 1;
+  font: inherit;
+  padding: 6px 8px;
+}

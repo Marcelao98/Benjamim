@@ -14,7 +14,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "spike": "node scripts/spike.ts"
+    "spike": "node scripts/spike.ts",
+    "dev": "pnpm build && node packages/server/dist/cli.js dev --ui apps/playground/dist",
+    "dev:ui": "pnpm --filter @benjamim/playground dev"
   },
   "devDependencies": {
     "@agentclientprotocol/sdk": "^2.12.0",
