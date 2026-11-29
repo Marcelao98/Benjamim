@@ -230,6 +230,17 @@ Short ADR log. One entry per non-obvious decision. Newest at the bottom.
   summary from the old agent (before the marker exists) the panel shows "Switching to X…" and
   blocks input.
 
+## ADR-019 — Local distribution with `pnpm pack`
+
+- **Context:** packages use `workspace:*`, which a project outside the monorepo cannot resolve via
+  `file:` links to the source folders.
+- **Decision:** `pnpm pack:local` builds and packs every package into `.packs/*.tgz`; pnpm rewrites
+  `workspace:*` to `0.1.0`. Consumers install the tarballs (`core` + `ui` for the UI). Packages stay
+  `private` until npm publishing (roadmap).
+- **Verified 2026-11-29:** `examples/minimal-embed` copied outside the repo, installed with `npm`
+  from the tarballs, `vite dev` → chatted with OpenCode in a headless Chrome. Integration code:
+  12 lines.
+
 ---
 
 ## Open questions (awaiting owner approval)
@@ -245,7 +256,7 @@ On 2026-11-29 `npm view` shows both packages listed in spec §3/§11 as **deprec
 
 Proposal: use the `@agentclientprotocol/*` packages (pinned versions) in `agents.example.json`.
 
-### Q-002 — OpenCode has no credentials
+### Q-002 — OpenCode has no credentials (informational)
 
 `opencode auth list` reports 0 credentials. `opencode auth login` must be run by the owner before
 the Phase 1 spike (spec §16: login is not automated in v1). **Update:** not required for the free
