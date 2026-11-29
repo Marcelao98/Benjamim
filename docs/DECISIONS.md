@@ -122,6 +122,37 @@ Short ADR log. One entry per non-obvious decision. Newest at the bottom.
   exists, else `session/set_mode` for modes. Because these lists only exist after
   `session/new`, the adapter fills them in after the first session.
 
+## ADR-012 — Additive extensions to the WS protocol (spec §6)
+
+- **Context:** a few things in §6 have no message to carry them.
+- **Decision (additive only; no spec message was renamed or removed):**
+  - every message may carry an optional `reqId`; the server echoes it on direct replies and
+    errors, so clients can correlate `session.create` → `session.created`.
+  - `hello` carries `protocolVersion`; `hello.ok` returns it. Mismatch → `hello.denied`.
+  - `sessions { sessions }` answers `session.list` (spec lists the request but no reply).
+  - `session.item { sessionId, item }` carries transcript entries that are not `AgentEvent`s:
+    the user prompt, `agent_switched` and `permission_resolved`.
+  - `error` may carry `sessionId`.
+  - `permission.respond.optionId` accepts any string; `'cancelled'` is the reserved value.
+
+## ADR-013 — One transcript format: `HistoryItem`
+
+- **Decision:** the JSONL history and the UI state are both built from `HistoryItem`
+  (`user` | `event` | `agent_switched` | `permission_resolved`). `reduceChat` in `core` is the
+  single reducer for live streams and for replay on reconnect, so both paths behave the same.
+- Agent-level `status` events are not written to session history.
+
+## ADR-014 — Benjamim session ids ≠ agent session ids
+
+- **Decision:** the server issues its own session id (stable across agent switches) and maps it
+  to the current agent's ACP session id. Events leaving the server carry the Benjamim id.
+
+## ADR-015 — Layer rules enforced by a script
+
+- **Decision:** `scripts/check-deps.ts` (part of `pnpm lint`) checks each package's declared
+  dependencies and every bare import in `src/` against spec §4. Cheaper than
+  `dependency-cruiser` and enough for four packages. `server` may also use `zod` directly.
+
 ---
 
 ## Open questions (awaiting owner approval)
