@@ -15,5 +15,20 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@benjamim/adapter-acp": "workspace:*",
+    "@benjamim/core": "workspace:*",
+    "@fastify/websocket": "^11.3.7",
+    "fastify": "^5.12.8",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "ws": "^8.23.1"
+  },
+  "bin": {
+    "benjamim": "./dist/cli.js"
   }
 }
