@@ -144,6 +144,49 @@ describe('AcpAdapter', () => {
     },
   );
 
+  it('upserts tool metadata and shows the permission diff before asking', async () => {
+    const { adapter } = makeAdapter();
+    await adapter.start();
+    const { sessionId } = await adapter.newSession({ cwd: process.cwd() });
+    const events: AgentEvent[] = [];
+    for await (const e of adapter.prompt(sessionId, { text: 'edit' })) {
+      events.push(e);
+      if (e.type === 'permission_request') adapter.respondPermission(e.requestId, 'ok');
+    }
+    expect(events.map((e) => e.type)).toEqual([
+      'tool_call',
+      'tool_call',
+      'tool_update',
+      'tool_call',
+      'tool_update',
+      'permission_request',
+      'tool_update',
+      'message_delta',
+      'turn_end',
+    ]);
+    expect(events[0]).not.toHaveProperty('rawInput');
+    expect(events[1]).toMatchObject({
+      type: 'tool_call',
+      title: 'Edit notes.txt',
+      kind: 'edit',
+      status: 'in_progress',
+      locations: ['/tmp/notes.txt'],
+      rawInput: { oldString: 'a', newString: 'b' },
+    });
+    // Before the request: the card gets the diff (title from the request, status untouched).
+    expect(events[3]).toMatchObject({
+      type: 'tool_call',
+      title: '/tmp/notes.txt',
+      status: 'in_progress',
+    });
+    expect(events[4]).toEqual({
+      type: 'tool_update',
+      sessionId,
+      toolCallId: 'e1',
+      content: [{ type: 'diff', path: '/tmp/notes.txt', oldText: 'a', newText: 'b' }],
+    });
+  });
+
   it('cancels a running turn', async () => {
     const { adapter } = makeAdapter();
     await adapter.start();

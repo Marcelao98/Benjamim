@@ -17,6 +17,7 @@ import {
   MessageIds,
   sessionLists,
   toCapabilities,
+  toolUpdateEvents,
   translateUpdate,
 } from './translate.js';
 
@@ -387,8 +388,9 @@ export class AcpAdapter implements AgentAdapter {
   private handleUpdate(notification: acp.SessionNotification): void {
     const turn = this.turns.get(notification.sessionId);
     if (!turn || turn.ended) return; // updates outside a turn (e.g. load replay) are not ours
-    const event = translateUpdate(notification.sessionId, notification.update, turn.ids);
-    if (event) turn.queue.push(event);
+    for (const event of translateUpdate(notification.sessionId, notification.update, turn.ids)) {
+      turn.queue.push(event);
+    }
   }
 
   private handlePermission(
@@ -406,6 +408,17 @@ export class AcpAdapter implements AgentAdapter {
         once: true,
       });
       turn.ids.breakSegment();
+      // The request's toolCall often carries what is about to happen (e.g. the diff of an
+      // edit): surface it on the tool card first so the user sees it before deciding.
+      if (params.toolCall.toolCallId) {
+        for (const e of toolUpdateEvents(
+          params.sessionId,
+          { ...params.toolCall, status: null },
+          turn.ids,
+        )) {
+          turn.queue.push(e);
+        }
+      }
       const event: Extract<AgentEvent, { type: 'permission_request' }> = {
         type: 'permission_request',
         sessionId: params.sessionId,

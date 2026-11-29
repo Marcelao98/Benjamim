@@ -64,6 +64,8 @@ export function toToolContent(content: acp.ToolCallContent[] | null | undefined)
 export class MessageIds {
   private segment = 0;
   private broken = false;
+  /** Last known tool_call per id, so metadata updates can be re-sent as a full upsert. */
+  readonly tools = new Map<string, Extract<AgentEvent, { type: 'tool_call' }>>();
 
   constructor(private readonly turnId: string) {}
 
@@ -81,27 +83,31 @@ export class MessageIds {
   }
 }
 
-/** Maps one `session/update` to zero or one Benjamim event. */
+/** Maps one `session/update` to Benjamim events (usually one, sometimes none or two). */
 export function translateUpdate(
   sessionId: string,
   update: acp.SessionUpdate,
   ids: MessageIds,
-): AgentEvent | null {
+): AgentEvent[] {
   switch (update.sessionUpdate) {
     case 'agent_message_chunk':
-      return {
-        type: 'message_delta',
-        sessionId,
-        messageId: ids.text(update.messageId),
-        text: contentBlockText(update.content),
-      };
+      return [
+        {
+          type: 'message_delta',
+          sessionId,
+          messageId: ids.text(update.messageId),
+          text: contentBlockText(update.content),
+        },
+      ];
     case 'agent_thought_chunk':
-      return {
-        type: 'thought_delta',
-        sessionId,
-        messageId: ids.text(update.messageId),
-        text: contentBlockText(update.content),
-      };
+      return [
+        {
+          type: 'thought_delta',
+          sessionId,
+          messageId: ids.text(update.messageId),
+          text: contentBlockText(update.content),
+        },
+      ];
     case 'tool_call': {
       ids.breakSegment();
       const event: Extract<AgentEvent, { type: 'tool_call' }> = {
@@ -113,31 +119,82 @@ export function translateUpdate(
       };
       const kind = toToolKind(update.kind);
       if (kind) event.kind = kind;
-      if (update.rawInput !== undefined) event.rawInput = update.rawInput;
+      if (update.rawInput !== undefined && !isEmptyObject(update.rawInput))
+        event.rawInput = update.rawInput;
       if (update.locations?.length) event.locations = update.locations.map((l) => l.path);
-      return event;
+      ids.tools.set(update.toolCallId, event);
+      const content = toToolContent(update.content);
+      return content.length
+        ? [event, { type: 'tool_update', sessionId, toolCallId: update.toolCallId, content }]
+        : [event];
     }
-    case 'tool_call_update': {
+    case 'tool_call_update':
       ids.breakSegment();
-      const event: Extract<AgentEvent, { type: 'tool_update' }> = {
-        type: 'tool_update',
-        sessionId,
-        toolCallId: update.toolCallId,
-      };
-      if (update.status) event.status = update.status;
-      if (update.content) event.content = toToolContent(update.content);
-      return event;
-    }
+      return toolUpdateEvents(sessionId, update, ids);
     case 'plan':
       ids.breakSegment();
-      return {
-        type: 'plan',
-        sessionId,
-        entries: update.entries.map((e) => ({ text: e.content, status: e.status })),
-      };
+      return [
+        {
+          type: 'plan',
+          sessionId,
+          entries: update.entries.map((e) => ({ text: e.content, status: e.status })),
+        },
+      ];
     default:
-      return null;
+      return [];
   }
+}
+
+const isEmptyObject = (value: unknown) =>
+  typeof value === 'object' && value !== null && Object.keys(value).length === 0;
+
+/**
+ * `tool_call_update` may change title, kind, locations or input. Benjamim's
+ * `tool_update` only carries status/content, so metadata changes are re-sent
+ * as a `tool_call` upsert for the same id (the reducer keeps existing content).
+ */
+export function toolUpdateEvents(
+  sessionId: string,
+  update: acp.ToolCallUpdate,
+  ids: MessageIds,
+): AgentEvent[] {
+  const events: AgentEvent[] = [];
+  const known = ids.tools.get(update.toolCallId);
+  const kind = toToolKind(update.kind);
+  const locations = update.locations?.length ? update.locations.map((l) => l.path) : undefined;
+  const rawInput =
+    update.rawInput !== undefined && !isEmptyObject(update.rawInput) ? update.rawInput : undefined;
+  const metadataChanged =
+    (update.title != null && update.title !== known?.title) ||
+    (kind !== undefined && kind !== known?.kind) ||
+    locations !== undefined ||
+    rawInput !== undefined;
+  if (metadataChanged) {
+    const upsert: Extract<AgentEvent, { type: 'tool_call' }> = {
+      type: 'tool_call',
+      sessionId,
+      toolCallId: update.toolCallId,
+      title: update.title ?? known?.title ?? 'Tool',
+      status: update.status ?? known?.status ?? 'pending',
+    };
+    const k = kind ?? known?.kind;
+    if (k) upsert.kind = k;
+    const input = rawInput ?? known?.rawInput;
+    if (input !== undefined) upsert.rawInput = input;
+    const locs = locations ?? known?.locations;
+    if (locs) upsert.locations = locs;
+    ids.tools.set(update.toolCallId, upsert);
+    events.push(upsert);
+  }
+  const event: Extract<AgentEvent, { type: 'tool_update' }> = {
+    type: 'tool_update',
+    sessionId,
+    toolCallId: update.toolCallId,
+  };
+  if (update.status) event.status = update.status;
+  if (update.content) event.content = toToolContent(update.content);
+  if (event.status || event.content) events.push(event);
+  return events;
 }
 
 export function toCapabilities(init: acp.InitializeResponse): AgentCapabilities {

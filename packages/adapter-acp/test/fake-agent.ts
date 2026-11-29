@@ -150,6 +150,36 @@ const app = acp
       case 'fail':
         await say('limit reached');
         throw new acp.RequestError(-32603, 'Internal error', { message: 'usage limit exceeded' });
+      case 'edit': {
+        await update({
+          sessionUpdate: 'tool_call',
+          toolCallId: 'e1',
+          title: 'edit',
+          kind: 'edit',
+          status: 'pending',
+          rawInput: {},
+        });
+        await update({
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'e1',
+          status: 'in_progress',
+          title: 'Edit notes.txt',
+          locations: [{ path: '/tmp/notes.txt' }],
+          rawInput: { oldString: 'a', newString: 'b' },
+        });
+        const res = await client.request('session/request_permission', {
+          sessionId,
+          toolCall: {
+            toolCallId: 'e1',
+            title: '/tmp/notes.txt',
+            content: [{ type: 'diff', path: '/tmp/notes.txt', oldText: 'a', newText: 'b' }],
+          },
+          options: [{ optionId: 'ok', name: 'Allow', kind: 'allow_once' }],
+        });
+        await update({ sessionUpdate: 'tool_call_update', toolCallId: 'e1', status: 'completed' });
+        await say(res.outcome.outcome);
+        return { stopReason: 'end_turn' };
+      }
       case 'echo-mode':
         await say('ok');
         return { stopReason: 'end_turn' };
