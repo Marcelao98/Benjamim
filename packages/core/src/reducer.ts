@@ -17,7 +17,9 @@ export type ChatItem =
       content: ToolContent[];
     }
   | { key: string; type: 'agent_switched'; from: string; to: string; strategy: SwitchStrategy }
-  | { key: string; type: 'error'; code: string; message: string };
+  | { key: string; type: 'error'; code: string; message: string }
+  /** A turn that ended for another reason than `end_turn`. */
+  | { key: string; type: 'stopped'; reason: StopReason };
 
 export interface PendingPermission {
   requestId: string;
@@ -129,7 +131,14 @@ export function reduceChat(state: ChatState, item: HistoryItem): ChatState {
         locations: event.locations,
         content: [],
       };
-      return position === undefined ? append(state, tool) : replace(state, position, tool);
+      if (position === undefined) return append(state, tool);
+      // A repeated tool_call is an upsert of the metadata; content already received stays.
+      const current = state.items[position];
+      return replace(
+        state,
+        position,
+        current?.type === 'tool' ? { ...tool, content: current.content } : tool,
+      );
     }
     case 'tool_update': {
       const position = state.index[`tool:${event.toolCallId}`];
@@ -157,8 +166,15 @@ export function reduceChat(state: ChatState, item: HistoryItem): ChatState {
           },
         ],
       };
-    case 'turn_end':
-      return { ...state, busy: false, permissions: [], lastStopReason: event.stopReason };
+    case 'turn_end': {
+      const ended = { ...state, busy: false, permissions: [], lastStopReason: event.stopReason };
+      if (event.stopReason === 'end_turn') return ended;
+      return append(ended, {
+        key: `stopped:${state.items.length}`,
+        type: 'stopped',
+        reason: event.stopReason,
+      });
+    }
     case 'error':
       return append(state, {
         key: `error:${state.items.length}`,

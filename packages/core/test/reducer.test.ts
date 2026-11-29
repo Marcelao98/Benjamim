@@ -70,6 +70,44 @@ describe('reduceChat', () => {
     });
   });
 
+  it('treats a repeated tool_call as a metadata upsert that keeps content', () => {
+    const state = reduceHistory('s', 'a', [
+      ev({ type: 'tool_call', sessionId: 's', toolCallId: 't1', title: 'edit', status: 'pending' }),
+      ev({
+        type: 'tool_update',
+        sessionId: 's',
+        toolCallId: 't1',
+        content: [{ type: 'text', text: 'x' }],
+      }),
+      ev({
+        type: 'tool_call',
+        sessionId: 's',
+        toolCallId: 't1',
+        title: 'Edit a.ts',
+        status: 'in_progress',
+        locations: ['/a.ts'],
+      }),
+    ]);
+    expect(state.items).toHaveLength(1);
+    expect(state.items[0]).toMatchObject({
+      title: 'Edit a.ts',
+      status: 'in_progress',
+      locations: ['/a.ts'],
+      content: [{ type: 'text', text: 'x' }],
+    });
+  });
+
+  it('adds a stopped marker when a turn does not end normally', () => {
+    const state = reduceHistory('s', 'a', [
+      user('u1', 'go'),
+      ev({ type: 'turn_end', sessionId: 's', stopReason: 'end_turn' }),
+      user('u2', 'again'),
+      ev({ type: 'turn_end', sessionId: 's', stopReason: 'cancelled' }),
+    ]);
+    expect(state.items.map((i) => i.type)).toEqual(['user', 'user', 'stopped']);
+    expect(state.items[2]).toMatchObject({ reason: 'cancelled' });
+  });
+
   it('ignores updates for unknown tool calls', () => {
     const before = createChatState('s', 'a');
     const after = reduceChat(
