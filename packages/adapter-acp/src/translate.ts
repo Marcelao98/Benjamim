@@ -67,7 +67,11 @@ export class MessageIds {
   /** Last known tool_call per id, so metadata updates can be re-sent as a full upsert. */
   readonly tools = new Map<string, Extract<AgentEvent, { type: 'tool_call' }>>();
 
-  constructor(private readonly turnId: string) {}
+  private readonly turnId: string;
+
+  constructor(turnId: string) {
+    this.turnId = turnId;
+  }
 
   text(agentMessageId: string | null | undefined): string {
     if (agentMessageId) return agentMessageId;

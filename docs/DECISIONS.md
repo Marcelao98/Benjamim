@@ -241,6 +241,17 @@ Short ADR log. One entry per non-obvious decision. Newest at the bottom.
   from the tarballs, `vite dev` → chatted with OpenCode in a headless Chrome. Integration code:
   12 lines.
 
+## ADR-020 — Typecheck and tests run against sources, not `dist/`
+
+- **Context:** a clean checkout failed `pnpm typecheck` until `pnpm build` had produced the
+  sibling packages' `.d.ts` files.
+- **Decision:** each package export has a custom `@benjamim/source` condition pointing at
+  `src/`, enabled through `customConditions` in `tsconfig.base.json`; Vitest aliases the packages
+  to their sources. Runtime (Node, Vite builds, consumers) still uses `dist/`. The spec's CI order
+  (`lint → typecheck → test → build`) now passes from a clean clone.
+- Root scripts run on Node type stripping, so source they reach must stay erasable (no parameter
+  properties in `core`/`adapter-acp`).
+
 ---
 
 ## Open questions (awaiting owner approval)

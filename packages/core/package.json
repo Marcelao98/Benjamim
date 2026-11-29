@@ -9,10 +9,12 @@
   },
   "exports": {
     ".": {
+      "@benjamim/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
     "./protocol": {
+      "@benjamim/source": "./src/protocol.ts",
       "types": "./dist/protocol.d.ts",
       "import": "./dist/protocol.js"
     }
